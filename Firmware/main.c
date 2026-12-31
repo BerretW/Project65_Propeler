@@ -4,7 +4,7 @@
 #define A0 8
 #define RD 11
 #define CS 12
-#define WR 13
+#define RESERVED 13
 #define EE_CS 14
 #define IRQ 15
 #define SCK 26
@@ -23,7 +23,7 @@ static void output(unsigned p,bool v){
 }
 int main(void){
     for(unsigned i=0;i<8;i++) gpio_init(i);
-    const unsigned inputs[]={A0,RD,CS,WR,RESET,MISO,IRQ,9,10};
+    const unsigned inputs[]={A0,RD,CS,RESERVED,RESET,MISO,IRQ,9,10};
     for(unsigned i=0;i<sizeof(inputs)/sizeof(inputs[0]);i++) gpio_init(inputs[i]);
     output(EE_CS,1);
     spi_init(spi1, 1000000);
@@ -41,15 +41,26 @@ int main(void){
         }
         if(p&(1u<<CS)) continue;
         bool a=p&(1u<<A0);
-        if(!(p&(1u<<RD)) && (p&(1u<<WR))){
+        if(!(p&(1u<<RD))){
             gpio_put_masked(DATA,a?response:(status|selected));
             gpio_set_dir_out_masked(DATA);
             while(!(gpio_get_all()&(1u<<RD)) && !(gpio_get_all()&(1u<<CS)) && gpio_get(RESET)) tight_loop_contents();
             gpio_set_dir_in_masked(DATA);
-        } else if(!(p&(1u<<WR)) && (p&(1u<<RD))){
+            while(!gpio_get(CS) && gpio_get(RESET)) tight_loop_contents();
+        } else {
             uint8_t v=p&DATA;
-            while(!(gpio_get_all()&(1u<<WR)) && !(gpio_get_all()&(1u<<CS)) && gpio_get(RESET)) {v=gpio_get_all()&DATA;}
-            if(!gpio_get(RESET)) continue;
+            bool valid=true;
+            while(true){
+                uint32_t q=gpio_get_all();
+                if(!(q&(1u<<RESET))){valid=false;break;}
+                if(q&(1u<<CS)) break;
+                if(!(q&(1u<<RD))){valid=false;break;}
+                v=q&DATA;
+            }
+            if(!valid){
+                while(!gpio_get(CS) && gpio_get(RESET)) tight_loop_contents();
+                continue;
+            }
             if(!a){
                 if(v==0 || v==1){selected=v;gpio_put(EE_CS,!selected);}
                 else if(v==2){response=0x01;}
