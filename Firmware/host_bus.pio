@@ -1,0 +1,41 @@
+; GP0..7=D0..7, GP8=A0, GP11=/MEM_R, GP12=/CS.
+; IN base = 8, OUT base = 0, JMP pin = 12.
+; X = cached register pair (status in bits 7:0, data in bits 15:8).
+; pull noblock uses X as fallback when the CPU has not published an update.
+.program host_bus
+.wrap_target
+idle:
+    pull noblock
+    mov x, osr
+    jmp pin idle
+    mov osr, pins
+    out null, 3
+    out y, 1
+    jmp !y read_cycle
+    ; Snapshot all pins (rotated by IN base). Retain the last active sample.
+    mov isr, pins
+write_sample:
+    mov osr, pins
+    jmp pin write_done
+    mov isr, osr
+    jmp write_sample
+write_done:
+    ; BUSY immediately, even if the CPU has not serviced RX FIFO yet.
+    set x, 18
+    push noblock
+    jmp idle
+read_cycle:
+    mov osr, pins
+    out y, 1
+    mov osr, x
+    jmp !y output_byte
+    out null, 8
+output_byte:
+    out pins, 8
+    mov osr, ~null
+    jmp pin idle
+    out pindirs, 8
+    wait 1 gpio 12
+    mov osr, null
+    out pindirs, 8
+.wrap

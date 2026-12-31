@@ -1,0 +1,30 @@
+name: Firmware build
+on:
+  push:
+  pull_request:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install build tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y cmake ninja-build gcc-arm-none-eabi libnewlib-arm-none-eabi libstdc++-arm-none-eabi-newlib
+      - name: Get Pico SDK
+        run: git clone --depth 1 --branch 2.3.1 --recurse-submodules --shallow-submodules https://github.com/raspberrypi/pico-sdk.git "$RUNNER_TEMP/pico-sdk"
+      - name: Test register protocol
+        run: |
+          cc -std=c11 -Wall -Wextra -Werror Firmware/protocol.c tests/test_protocol.c -o /tmp/test-protocol
+          /tmp/test-protocol
+          python3 tests/test_pio.py
+      - name: Build RP2040-Zero UF2
+        run: |
+          cmake -S Firmware -B build -G Ninja -DPICO_SDK_PATH="$RUNNER_TEMP/pico-sdk" -DPICO_BOARD=waveshare_rp2040_zero -DCMAKE_BUILD_TYPE=Release
+          cmake --build build
+          test -s build/propeler.uf2
+      - uses: actions/upload-artifact@v4
+        with:
+          name: propeler-rp2040-zero
+          path: build/propeler.uf2
