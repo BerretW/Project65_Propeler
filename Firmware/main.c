@@ -1,5 +1,6 @@
 #include "pico/stdlib.h"
 #include "hardware/gpio.h"
+#include "hardware/spi.h"
 #define A0 8
 #define RD 11
 #define CS 12
@@ -7,21 +8,14 @@
 #define EE_CS 14
 #define IRQ 15
 #define SCK 26
-#define MISO 27
-#define MOSI 28
+#define MISO 28
+#define MOSI 27
 #define RESET 29
 #define DATA 255u
 // Diagnostic polling prototype: bus timing is not validated.
 static uint8_t spi_byte(uint8_t v) {
     uint8_t r=0;
-    for(int i=7;i>=0;i--){
-        gpio_put(MOSI,(v>>i)&1);
-        busy_wait_us_32(1);
-        gpio_put(SCK,1);
-        busy_wait_us_32(1);
-        r=(r<<1)|gpio_get(MISO);
-        gpio_put(SCK,0);
-    }
+    spi_write_read_blocking(spi1, &v, &r, 1);
     return r;
 }
 static void output(unsigned p,bool v){
@@ -31,7 +25,12 @@ int main(void){
     for(unsigned i=0;i<8;i++) gpio_init(i);
     const unsigned inputs[]={A0,RD,CS,WR,RESET,MISO,IRQ,9,10};
     for(unsigned i=0;i<sizeof(inputs)/sizeof(inputs[0]);i++) gpio_init(inputs[i]);
-    output(EE_CS,1); output(SCK,0); output(MOSI,0);
+    output(EE_CS,1);
+    spi_init(spi1, 1000000);
+    spi_set_format(spi1, 8, SPI_CPOL_0, SPI_CPHA_0, SPI_MSB_FIRST);
+    gpio_set_function(SCK, GPIO_FUNC_SPI);
+    gpio_set_function(MOSI, GPIO_FUNC_SPI);
+    gpio_set_function(MISO, GPIO_FUNC_SPI);
     uint8_t response=0xff, status=0x10;
     bool selected=false;
     while(true){
