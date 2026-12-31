@@ -1,0 +1,12 @@
+; Single WS2812 GRB pixel. 10 state-machine clocks per bit at 8 MHz.
+; Sideset keeps the line low when OUT stalls waiting for a new frame.
+.program activity_pixel
+.side_set 1
+.wrap_target
+bitloop:
+    out x, 1 side 0 [3]
+    jmp !x zero side 1 [2]
+    jmp bitloop side 1 [2]
+zero:
+    nop side 0 [2]
+.wrap

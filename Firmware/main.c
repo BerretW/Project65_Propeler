@@ -4,6 +4,7 @@
 #include "hardware/spi.h"
 #include "host_bus.pio.h"
 #include "protocol.h"
+#include "activity_led.h"
 
 enum {
     DATA_BASE = 0,
@@ -104,11 +105,13 @@ int main(void) {
     // Do not call stdio_init_all: default UART pins are on the host data bus.
     init_pins();
     bus_prepare();
+    activity_led_init(HOST_CS);
 
     propeler_state state;
     propeler_reset(&state);
     bool running = false;
     while (true) {
+        activity_led_poll();
         if (!gpio_get(RESET_N)) {
             if (running) {
                 bus_stop();

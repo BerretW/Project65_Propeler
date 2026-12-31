@@ -104,3 +104,12 @@ D0–D7 and data-direction turnaround on an oscilloscope/logic analyzer before
 raising the clock. If CS is a raw address select (not cycle-qualified), GAL
 logic must be corrected first: the firmware cannot infer individual writes
 from an address select and gated MEM_R alone.
+
+## Onboard diagnostic LED
+
+The RP2040-Zero onboard RGB LED on GP16 briefly lights blue at boot (150 ms).
+It turns green whenever host CS (GP12) goes low, regardless of whether the
+bus PIO successfully decodes the transaction. Green stays on for at least
+100 ms after the last activity so short bus cycles are visible. A steady
+green LED means ongoing selection or repeated accesses, not necessarily
+successful communication. PIO1 drives the LED independently of PIO0.
