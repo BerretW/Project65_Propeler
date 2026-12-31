@@ -5,9 +5,10 @@
 #define CS 12
 #define WR 13
 #define EE_CS 14
-#define SCK 15
-#define MISO 26
-#define MOSI 27
+#define IRQ 15
+#define SCK 26
+#define MISO 27
+#define MOSI 28
 #define RESET 29
 #define DATA 255u
 // Diagnostic polling prototype: bus timing is not validated.
@@ -28,7 +29,7 @@ static void output(unsigned p,bool v){
 }
 int main(void){
     for(unsigned i=0;i<8;i++) gpio_init(i);
-    const unsigned inputs[]={A0,RD,CS,WR,RESET,MISO};
+    const unsigned inputs[]={A0,RD,CS,WR,RESET,MISO,IRQ,9,10};
     for(unsigned i=0;i<sizeof(inputs)/sizeof(inputs[0]);i++) gpio_init(inputs[i]);
     output(EE_CS,1); output(SCK,0); output(MOSI,0);
     uint8_t response=0xff, status=0x10;
